@@ -40,8 +40,30 @@ on every corpus file.
 ```
 $ ./build/aligner tests/corpus/01_hello.c | head -3
 #include                                                               <stdio.h>
-int main                                                                (void) {
-static const char scfbe045a                                               [15]={
+int main                                                                       (
+void                                                                          ){
+static const char scfbe045a                                                    [
+15                                                                           ]={
+104                                                                            ,
+101                                                                            ,
+108                                                                            ,
+108                                                                            ,
+111                                                                            ,
+44                                                                             ,
+32                                                                             ,
+119                                                                            ,
+111                                                                            ,
+114                                                                            ,
+108                                                                            ,
+100                                                                            ,
+33                                                                             ,
+10                                                                             ,
+0                                                                             };
+
+printf                                                                         (
+scfbe045a                                                                     );
+return 0                                                                       ;
+                                                                               }
 ```
 
 ## Build
