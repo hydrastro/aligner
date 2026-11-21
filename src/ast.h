@@ -16,7 +16,7 @@
 #ifndef CFMT_AST_H
 #define CFMT_AST_H
 
-#include "ds.h"
+#include <stdio.h>
 #include "lexer.h"
 
 #include <stddef.h>

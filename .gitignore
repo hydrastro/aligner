@@ -1,0 +1,17 @@
+/build/
+/ds/
+/dsa/
+/aligner
+/result
+/result-*
+/compile_commands.json
+/tests/runner.log
+/tests/tmp/
+*.o
+*.a
+*.so
+*.so.*
+*.swp
+*.swo
+*~
+.DS_Store

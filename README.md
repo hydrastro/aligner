@@ -19,12 +19,13 @@ program also:
 - glues `(args)` to the name of function-like macros so alignment padding
   doesn't silently change `#define FOO(x)` into the object-like form
 
-The output compiles and runs identically to the input.
+The test corpus checks that formatted programs compile and preserve stdout and
+exit status. This is not a guarantee for arbitrary C; see [LIMITS.md](LIMITS.md).
 
 ## Self-hosted
 
 `aligner.c` at the repo root **is** this program: the aligner's full source,
-run through itself. 8.8k lines of aligned C, 670 KB, libc-only:
+run through itself. The canonical aligned source compiles with libc only:
 
 ```sh
 cc -std=c99 -O2 -o aligner aligner.c
@@ -80,44 +81,74 @@ cc -std=c99 -O2 -o aligner aligner.c
 
 ### From src/ (modular development build)
 
-The modular build under `src/` depends on
-[hydrastro/ds](https://github.com/hydrastro/ds) — a separate library, NOT
-vendored into this repository.
+The modular build links to the external [DSA library](https://github.com/hydrastro/ds).
+Headers use `<dsa/...>`, the library is `libdsa`, and C symbols retain the `ds_`
+prefix. No dependency sources or build products are tracked in this repository.
 
-**With Nix** — the flake fetches ds automatically:
+**With Nix:**
 
 ```sh
 nix build
 ./result/bin/aligner some-file.c
-nix develop           # gcc, make, gdb, valgrind, clangd, bear; $DSDIR pre-set
+nix develop
+make test
+nix flake check
 ```
 
-**Without Nix** — pick one:
+The flake provides DSA and exports `DSA_CFLAGS` / `DSA_LIBS`. It exposes the
+systems supported by upstream's package (currently `x86_64-linux`). Package
+builds run the full test suite.
+
+**Without Nix**, use an installed DSA package via `pkg-config`, or build a
+separate sibling checkout:
 
 ```sh
-make ds-fetch                            # clones ds into ./ds
-make                                     # then build normally
-
-# or point at an existing checkout:
-make DSDIR=/path/to/ds
+# Current repository URL; use /dsa after the upstream rename.
+git clone https://github.com/hydrastro/ds ../dsa
+make -C ../dsa -j4
+make DSADIR=../dsa
+make DSADIR=../dsa test
 ```
 
-`make` without ds present prints a clear error explaining all four options
-(nix, fetch, manual path, or just `cc aligner.c`).
+`DSADIR` locates an already built checkout; aligner does not build or modify that
+checkout. The older `DSDIR` variable remains an alias. `make ds-fetch` has been
+removed so development builds no longer create a dependency folder here.
+
+For a DSA installation, ensure its `dsa.pc` is on `PKG_CONFIG_PATH` and run
+`make`, or supply flags explicitly:
+
+```sh
+make DSA_CFLAGS=-I/usr/local/include DSA_LIBS='-L/usr/local/lib -ldsa -lm'
+```
+
+Nonstandard shared-library installations must also be on the runtime loader's
+search path. For static linking, pass the full path to `libdsa.a` followed by
+`-lm` in `DSA_LIBS`. The test corpus requires a compiler supporting C11; the
+aligner itself and its standalone source compile as C99.
+
+The flake pins DSA commit `909b4a462410b190db2488cb0fac7fca088af81c` at the current
+`github:hydrastro/ds` URL. After the move to [hydrastro/dsa](https://github.com/hydrastro/dsa),
+change `dsa.url` in `flake.nix` and run `nix flake update dsa`.
 
 ### Make targets
 
 ```sh
-make                  # build ./build/aligner (modular, from src/)
-make test             # full test suite (7 stages, 67 tests)
-make aligner-c        # generate build/aligner.c (single-file amalgam)
-make self-host        # regenerate the canonical aligned aligner.c at repo root
-make from-aligner-c   # build the binary straight from aligner.c at repo root
-make ds-fetch         # clone github.com/hydrastro/ds into ./ds
-make clean            # remove build artifacts
-make distclean        # remove build/, editor backups, swap files, *.o etc.
-make repo-cleanup     # distclean + remove old experiment files at root
+make                  # build build/aligner (modular)
+make test             # seven-stage suite
+make test-lexer        # lexer losslessness checks only
+make aligner-c        # generate/build the libc-only build/aligner.c amalgam
+make self-host        # explicitly regenerate canonical aligner.c at repo root
+make from-aligner-c   # build committed aligner.c; no DSA required
+make clean            # remove the selected build directory
+make distclean        # also remove known root/test outputs and Nix result symlinks
+make repo-cleanup     # alias for distclean
 ```
+
+Outputs default to ignored `build/`. Override `BUILDDIR` for separate configurations,
+and use a fresh directory when changing compiler flags. Cleanup never traverses
+external dependencies or deletes arbitrary source files. Normal builds and tests
+do not regenerate the tracked `aligner.c`; use `make self-host` after changing
+modular sources or the standalone shim.
 
 ## Architecture
 
@@ -155,7 +186,7 @@ ambiguous cases (e.g. a struct with both `char[]` and `char *` fields), see
 ## Tests
 
 ```
-make test         # all 5 stages
+make test         # all 7 stages
 ```
 
 | Stage | What it checks |
@@ -168,14 +199,17 @@ make test         # all 5 stages
 | amalgam      | Build the single-file `build/aligner.c`; verify byte-identical output to the regular build |
 | self-hosted  | `aligner.c` at repo root is in sync with src/; builds with libc only; produces byte-identical output |
 
-Current status: **67 of 67 passing**, including 10 integration tests, 10
-idempotence tests, the self-format check, the amalgam check, and the full
-self-hosted check.
+The suite checks all 10 corpus programs, source token coverage, formatting
+idempotence, and equivalence between modular, self-formatted, amalgam and
+self-hosted binaries. It also checks that the committed source matches
+regeneration and is a formatting fixed point. Temporary files live under the
+selected build directory and are removed on exit. Tests require no DSA source
+checkout when linking to an installed package.
 
 ## Layout
 
 ```
-aligner.c              the canonical aligned source (8.8k lines, libc only)
+aligner.c              the canonical aligned source (libc only)
 flake.nix              Nix build + dev shell
 Makefile               make / make test / make self-host / make repo-cleanup
 src/                   modular development source
@@ -189,19 +223,21 @@ src/                   modular development source
   main.c               CLI
 tests/
   corpus/              input programs
+  lossless_test.c      lexer coverage helper
+  parser_test.c        structural AST invariant helper
   runner.sh            test driver
 tools/
-  shim.c               minimal ds replacement for the amalgam build
+  shim.c               minimal DSA API shim for the amalgam build
   build_single.sh      generates build/aligner.c from src + shim
-  repo-cleanup.sh      wipe old experiments and other workspace debris
+  repo-cleanup.sh      compatibility wrapper for make distclean
 
-ds is an external dependency: github.com/hydrastro/ds (see Build above).
+DSA is an external dependency; build/ is generated and ignored (see Build above).
 ```
 
 ## CLI
 
 ```
-#aligner FILE              full pipeline → stdout (default)
+aligner FILE              full pipeline → stdout (default)
 aligner --lex FILE        dump tokens
 aligner --ast FILE        dump AST
 aligner --destring FILE   show planned literal lift decisions
@@ -212,7 +248,7 @@ aligner --emit FILE       emit unaligned post-destring text (skip aligner)
 
 See `LIMITS.md` for the full accounting. Highlights:
 
-- Arbitrary input size (no fixed buffers)
+- Growable token and literal arrays within fixed arena capacities
 - All C escape forms incl. `\uHHHH`, `\UHHHHHHHH`, `\xHH`, octal, simple
 - All character prefixes (`L`, `u`, `U`, `u8`)
 - C23 digit separators

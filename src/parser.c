@@ -26,7 +26,6 @@
 #include "parser.h"
 #include "ast.h"
 #include "lexer.h"
-#include "ds.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -17,7 +17,7 @@
 #ifndef CFMT_ALIGN_H
 #define CFMT_ALIGN_H
 
-#include "ds.h"
+#include <dsa/structures/str.h>
 
 ds_status_t cfmt_align(const char *in, size_t in_len, ds_str_t *out);
 

@@ -1,7 +1,7 @@
-/* --- ds shim: minimal stand-ins for the symbols the aligner uses ---------
+/* --- DSA shim: minimal stand-ins for the symbols the aligner uses ---------
  * Used only in the single-file amalgam build. The full project uses the
- * real ds library; this shim provides bug-for-bug-compatible drop-ins for
- * the 27 symbols we touch, so the amalgam compiles with libc only.
+ * real DSA library; this shim provides the API subset used by the modular
+ * sources, so the amalgam compiles with libc only.
  */
 
 typedef enum {
@@ -71,13 +71,14 @@ typedef struct ds_str {
     size_t cap;
 } ds_str_t;
 
-static ds_str_t *str_create(void) {
+static ds_str_t *ds_str_create(ds_context_t *context) {
+    (void)context; /* Output strings use the heap in the standalone build. */
     ds_str_t *s = (ds_str_t *)malloc(sizeof(*s));
     if (!s) return NULL;
     s->buf = NULL; s->len = 0; s->cap = 0;
     return s;
 }
-static void str_destroy(ds_str_t *s) {
+static void ds_str_destroy(ds_str_t *s) {
     if (!s) return;
     free(s->buf);
     free(s);
@@ -93,21 +94,21 @@ static int str__reserve(ds_str_t *s, size_t need) {
     s->buf = nb; s->cap = newcap;
     return 0;
 }
-static int str_append(ds_str_t *s, const void *data, size_t n) {
+static int ds_str_append(ds_str_t *s, const void *data, size_t n) {
     if (str__reserve(s, s->len + n + 1) != 0) return -1;
     memcpy(s->buf + s->len, data, n);
     s->len += n;
     s->buf[s->len] = '\0';
     return 0;
 }
-static int str_append_cstr(ds_str_t *s, const char *c) {
-    return str_append(s, c, strlen(c));
+static int ds_str_append_cstr(ds_str_t *s, const char *c) {
+    return ds_str_append(s, c, strlen(c));
 }
-static int str_pushc(ds_str_t *s, int c) {
+static int ds_str_pushc(ds_str_t *s, int c) {
     char b = (char)c;
-    return str_append(s, &b, 1);
+    return ds_str_append(s, &b, 1);
 }
-static int str_append_vfmt(ds_str_t *s, const char *fmt, va_list ap) {
+static int ds_str_append_vfmt(ds_str_t *s, const char *fmt, va_list ap) {
     va_list ap2;
     int n;
     va_copy(ap2, ap);
@@ -133,7 +134,7 @@ typedef struct ds_string_map {
     ds_context_t       *ctx;
 } ds_string_map_t;
 
-static ds_string_map_t *ds_string_map_create_ctx(ds_context_t *c) {
+static ds_string_map_t *ds_string_map_create(ds_context_t *c) {
     ds_string_map_t *m = (ds_string_map_t *)ds_context_alloc(c, sizeof(*m));
     if (!m) return NULL;
     m->head = NULL;

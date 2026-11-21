@@ -40,7 +40,7 @@ unsigned int cfmt_fnv1a(const unsigned char *data, size_t n) {
 static ds_status_t lit_table_init(cfmt_lit_table_t *t, ds_context_t *ctx) {
     memset(t, 0, sizeof(*t));
     t->ctx = ctx;
-    t->by_hash = ds_string_map_create_ctx(ctx);
+    t->by_hash = ds_string_map_create(ctx);
     if (!t->by_hash) return DS_ERR_ALLOC;
     return DS_OK;
 }

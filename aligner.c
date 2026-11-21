@@ -403,8 +403,12 @@ size_t cap                                                                     ;
 ds_str_t                                                                       ;
 
 static ds_str_t                                                                *
-str_create                                                                     (
-void                                                                          ){
+ds_str_create                                                                  (
+ds_context_t                                                                   *
+context                                                                       ){
+                                                                               (
+void                                                                           )
+context                                                                        ;
 ds_str_t                                                                       *
 s                                                                             =(
 ds_str_t                                                                      *)
@@ -425,7 +429,7 @@ cap                                                                            =
 0                                                                              ;
 return s                                                                       ;
                                                                                }
-static void str_destroy                                                        (
+static void ds_str_destroy                                                     (
 ds_str_t                                                                       *
 s                                                                             ){
 if                                                                            (!
@@ -478,7 +482,7 @@ cap                                                                            =
 newcap                                                                         ;
 return 0                                                                       ;
                                                                                }
-static int str_append                                                          (
+static int ds_str_append                                                       (
 ds_str_t                                                                       *
 s                                                                              ,
 const void                                                                     *
@@ -511,30 +515,30 @@ len                                                                           ]=
 0                                                                              ;
 return 0                                                                       ;
                                                                                }
-static int str_append_cstr                                                     (
+static int ds_str_append_cstr                                                  (
 ds_str_t                                                                       *
 s                                                                              ,
 const char                                                                     *
 c                                                                             ){
-return str_append                                                              (
+return ds_str_append                                                           (
 s                                                                              ,
 c                                                                              ,
 strlen                                                                         (
 c                                                                            ));
                                                                                }
-static int str_pushc                                                           (
+static int ds_str_pushc                                                        (
 ds_str_t                                                                       *
 s                                                                              ,
 int c                                                                         ){
 char b                                                                        =(
 char                                                                           )
 c                                                                              ;
-return str_append                                                              (
+return ds_str_append                                                           (
 s                                                                             ,&
 b                                                                              ,
 1                                                                             );
                                                                                }
-static int str_append_vfmt                                                     (
+static int ds_str_append_vfmt                                                  (
 ds_str_t                                                                       *
 s                                                                              ,
 const char                                                                     *
@@ -607,7 +611,7 @@ ctx                                                                            ;
 ds_string_map_t                                                                ;
 
 static ds_string_map_t                                                         *
-ds_string_map_create_ctx                                                       (
+ds_string_map_create                                                           (
 ds_context_t                                                                   *
 c                                                                             ){
 ds_string_map_t                                                                *
@@ -4011,7 +4015,7 @@ ctx                                                                            =
 ctx                                                                            ;
 t                                                                             ->
 by_hash                                                                        =
-ds_string_map_create_ctx                                                       (
+ds_string_map_create                                                           (
 ctx                                                                           );
 if                                                                            (!
 t                                                                             ->
@@ -5093,7 +5097,7 @@ out                                                                            ,
 const char                                                                     *
 data                                                                           ,
 size_t n                                                                      ){
-return str_append                                                              (
+return ds_str_append                                                           (
 out                                                                            ,
 data                                                                           ,
 n                                                                             );
@@ -5103,7 +5107,7 @@ ds_str_t                                                                       *
 out                                                                            ,
 const char                                                                     *
 s                                                                             ){
-return str_append_cstr                                                         (
+return ds_str_append_cstr                                                      (
 out                                                                            ,
 s                                                                             );
                                                                                }
@@ -5117,7 +5121,7 @@ va_start                                                                       (
 ap                                                                             ,
 fmt                                                                           );
 int rc                                                                         =
-str_append_vfmt                                                                (
+ds_str_append_vfmt                                                             (
 out                                                                            ,
 fmt                                                                            ,
 ap                                                                            );
@@ -5744,14 +5748,14 @@ if                                                                             (
 wlen                                                                           +
 slen                                                                          ==
 0                                                                              )
-return str_pushc                                                               (
+return ds_str_pushc                                                            (
 out                                                                            ,
 10                                                                            );
 if                                                                             (
 wlen                                                                           >
 0                                                                              )
 rc                                                                            |=
-str_append                                                                     (
+ds_str_append                                                                  (
 out                                                                            ,
 wb                                                                             ,
 wlen                                                                          );
@@ -5773,7 +5777,7 @@ k                                                                              <
 pad                                                                            ;
 k                                                                            ++)
 rc                                                                            |=
-str_pushc                                                                      (
+ds_str_pushc                                                                   (
 out                                                                            ,
 32                                                                            );
                                                                                }
@@ -5781,12 +5785,12 @@ if                                                                             (
 slen                                                                           >
 0                                                                              )
 rc                                                                            |=
-str_append                                                                     (
+ds_str_append                                                                  (
 out                                                                            ,
 sb                                                                             ,
 slen                                                                          );
 rc                                                                            |=
-str_pushc                                                                      (
+ds_str_pushc                                                                   (
 out                                                                            ,
 10                                                                            );
 return rc                                                                      ;
@@ -5807,7 +5811,7 @@ if                                                                             (
 is_blank                                                                       (
 line                                                                           ,
 len                                                                           ))
-return str_pushc                                                               (
+return ds_str_pushc                                                            (
 out                                                                            ,
 10                                                                            );
 
@@ -6109,7 +6113,8 @@ in                                                                             ,
 size_t in_len                                                                  ,
 ds_str_t                                                                       *
 out                                                                           ){
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
 cfmt_tok_stream_t stream                                                       ;
 char                                                                           *
@@ -6131,6 +6136,8 @@ int rc                                                                         =
 0                                                                              ;
 
 ds_context_init                                                               (&
+backing                                                                       );
+ds_context_init                                                               (&
 ctx                                                                           );
 if                                                                             (
 ds_arena_create                                                               (&
@@ -6138,7 +6145,7 @@ arena                                                                          ,
 4u                                                                             *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                          )!=
+backing                                                                      )!=
 DS_OK                                                                         ){
 return DS_ERR_ALLOC                                                            ;
                                                                                }
@@ -6169,7 +6176,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 return st                                                                      ;
                                                                                }
 
@@ -6332,7 +6339,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 return                                                                         (
 rc                                                                            ==
 0                                                                             )?
@@ -6744,8 +6751,11 @@ path                                                                          );
 return 1                                                                       ;
                                                                                }
 
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
+ds_context_init                                                               (&
+backing                                                                       );
 ds_context_init                                                               (&
 ctx                                                                           );
 
@@ -6755,7 +6765,7 @@ arena                                                                          ,
 4u                                                                             *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                          )!=
+backing                                                                      )!=
 DS_OK                                                                         ){
 fprintf                                                                        (
 stderr                                                                         ,
@@ -6795,7 +6805,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -6820,7 +6830,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 0                                                                       ;
@@ -6954,8 +6964,11 @@ path                                                                          );
 return 1                                                                       ;
                                                                                }
 
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
+ds_context_init                                                               (&
+backing                                                                       );
 ds_context_init                                                               (&
 ctx                                                                           );
 if                                                                             (
@@ -6964,7 +6977,7 @@ arena                                                                          ,
 16u                                                                            *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                          )!=
+backing                                                                      )!=
 DS_OK                                                                         ){
 fprintf                                                                        (
 stderr                                                                         ,
@@ -6999,7 +7012,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7020,7 +7033,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7035,7 +7048,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 0                                                                       ;
@@ -7457,8 +7470,11 @@ s9b38fbb6                                                                      ,
 path                                                                          );
 return 1                                                                       ;
                                                                                }
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
+ds_context_init                                                               (&
+backing                                                                       );
 ds_context_init                                                               (&
 ctx                                                                           );
 if                                                                             (
@@ -7467,7 +7483,7 @@ arena                                                                          ,
 16u                                                                            *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                          )!=
+backing                                                                      )!=
 DS_OK                                                                         ){
 fprintf                                                                        (
 stderr                                                                         ,
@@ -7502,7 +7518,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7522,7 +7538,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7543,7 +7559,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7562,7 +7578,7 @@ stream                                                                         .
 tokens                                                                        );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 1                                                                       ;
@@ -7795,7 +7811,7 @@ result                                                                         .
 func_lits                                                                     );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 0                                                                       ;
@@ -8081,8 +8097,11 @@ s9b38fbb6                                                                      ,
 path                                                                          );
 return 1                                                                       ;
                                                                                }
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
+ds_context_init                                                               (&
+backing                                                                       );
 ds_context_init                                                               (&
 ctx                                                                           );
 if                                                                             (
@@ -8091,7 +8110,7 @@ arena                                                                          ,
 64u                                                                            *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                          )!=
+backing                                                                      )!=
 DS_OK                                                                         ){
 fprintf                                                                        (
 stderr                                                                         ,
@@ -8155,7 +8174,8 @@ return 1                                                                       ;
 
 ds_str_t                                                                       *
 emitted                                                                        =
-str_create                                                                   ();
+ds_str_create                                                                 (&
+backing                                                                       );
 if                                                                            (!
 emitted                                                                       ){
 fprintf                                                                        (
@@ -8177,7 +8197,8 @@ return 1                                                                       ;
 
 ds_str_t                                                                       *
 aligned                                                                        =
-str_create                                                                   ();
+ds_str_create                                                                 (&
+backing                                                                       );
 if                                                                            (!
 aligned                                                                       ){
 fprintf                                                                        (
@@ -8206,9 +8227,9 @@ FUNC_str_len                                                                   (
 aligned                                                                       ),
 stdout                                                                        );
 
-str_destroy                                                                    (
+ds_str_destroy                                                                 (
 emitted                                                                       );
-str_destroy                                                                    (
+ds_str_destroy                                                                 (
 aligned                                                                       );
 free                                                                           (
 stream                                                                         .
@@ -8238,7 +8259,7 @@ result                                                                         .
 func_lits                                                                     );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 0                                                                       ;
@@ -8574,8 +8595,11 @@ src                                                                           ,&
 len                                                                          )!=
 0                                                                              )
 return 1                                                                       ;
-ds_context_t ctx                                                               ;
+ds_context_t backing                                                           ,
+ctx                                                                            ;
 ds_arena_t arena                                                               ;
+ds_context_init                                                               (&
+backing                                                                       );
 ds_context_init                                                               (&
 ctx                                                                           );
 ds_arena_create                                                               (&
@@ -8583,7 +8607,7 @@ arena                                                                          ,
 64u                                                                            *
 1024u                                                                          *
 1024u                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 ds_context_use_arena                                                          (&
 ctx                                                                           ,&
 arena                                                                         );
@@ -8615,7 +8639,8 @@ stream                                                                        ,&
 result                                                                        );
 ds_str_t                                                                       *
 out                                                                            =
-str_create                                                                   ();
+ds_str_create                                                                 (&
+backing                                                                       );
 cfmt_emit                                                                      (
 root                                                                          ,&
 stream                                                                        ,&
@@ -8628,7 +8653,7 @@ out                                                                           ),
 FUNC_str_len                                                                   (
 out                                                                           ),
 stdout                                                                        );
-str_destroy                                                                    (
+ds_str_destroy                                                                 (
 out                                                                           );
 free                                                                           (
 stream                                                                         .
@@ -8657,7 +8682,7 @@ result                                                                         .
 func_lits                                                                     );
 ds_arena_destroy                                                              (&
 arena                                                                         ,&
-ctx                                                                           );
+backing                                                                       );
 free                                                                           (
 src                                                                           );
 return 0                                                                       ;

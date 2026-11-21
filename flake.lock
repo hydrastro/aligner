@@ -1,17 +1,17 @@
 {
   "nodes": {
-    "ds": {
+    "dsa": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1779709330,
-        "narHash": "sha256-duPgC6rl84Aam/n46L6CG+NIntSa1s8r9gYtHMieW/4=",
+        "lastModified": 1795130373,
+        "narHash": "sha256-q23XMvYg6GEA5m9xyTwgJu1QglDTz+6PzMJAWHIPDVU=",
         "owner": "hydrastro",
         "repo": "ds",
-        "rev": "c8bc9ad16b3e8703ad64c4c58c112b74d2972815",
+        "rev": "909b4a462410b190db2488cb0fac7fca088af81c",
         "type": "github"
       },
       "original": {
@@ -38,7 +38,7 @@
     },
     "root": {
       "inputs": {
-        "ds": "ds",
+        "dsa": "dsa",
         "nixpkgs": "nixpkgs"
       }
     }

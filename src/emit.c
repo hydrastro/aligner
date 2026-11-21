@@ -9,22 +9,22 @@
 #include "ast.h"
 #include "lexer.h"
 #include "pass.h"
-#include "ds.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 /* --- Output helpers ------------------------------------------------------ */
 
 static int put_bytes(ds_str_t *out, const char *data, size_t n) {
-    return str_append(out, data, n);
+    return ds_str_append(out, data, n);
 }
 static int put_cstr(ds_str_t *out, const char *s) {
-    return str_append_cstr(out, s);
+    return ds_str_append_cstr(out, s);
 }
 static int put_fmt(ds_str_t *out, const char *fmt, ...) {
     va_list ap; va_start(ap, fmt);
-    int rc = str_append_vfmt(out, fmt, ap);
+    int rc = ds_str_append_vfmt(out, fmt, ap);
     va_end(ap);
     return rc;
 }

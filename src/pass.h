@@ -9,7 +9,7 @@
 #define CFMT_PASS_H
 
 #include "ast.h"
-#include "ds.h"
+#include <dsa/structures/string_map.h>
 #include "lexer.h"
 
 #include <stddef.h>

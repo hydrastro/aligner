@@ -3,34 +3,46 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    ds = {
+    dsa = {
+      # Switch to github:hydrastro/dsa after the upstream repository is renamed.
       url = "github:hydrastro/ds";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { self, nixpkgs, ds }:
+  outputs = { self, nixpkgs, dsa }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+      systems = builtins.attrNames dsa.packages;
       forAllSystems = nixpkgs.lib.genAttrs systems;
     in {
       packages = forAllSystems (system:
-        let pkgs = import nixpkgs { inherit system; };
+        let
+          pkgs = import nixpkgs { inherit system; };
+          dsaPackage = dsa.packages.${system}.default;
         in rec {
           aligner = pkgs.stdenv.mkDerivation {
             pname = "aligner";
             version = "0.1.0";
             src = ./.;
 
-            nativeBuildInputs = [ pkgs.gnumake pkgs.gcc ];
+            nativeBuildInputs = [ pkgs.gnumake pkgs.bash ];
+            buildInputs = [ dsaPackage ];
+            DSA_CFLAGS = "-I${dsaPackage}/include";
+            DSA_LIBS = "-L${dsaPackage}/lib -ldsa -lm";
 
             enableParallelBuilding = true;
 
-            # Pass the ds flake input's source path through to make as DSDIR.
-            # The Makefile defaults to ./ds for local checkouts; here we point
-            # it at the nix store so the source tree stays free of ds/.
             buildPhase = ''
-              make -j$NIX_BUILD_CORES DSDIR=${ds}
+              runHook preBuild
+              make -j$NIX_BUILD_CORES
+              runHook postBuild
+            '';
+
+            doCheck = true;
+            checkPhase = ''
+              runHook preCheck
+              make test
+              runHook postCheck
             '';
 
             installPhase = ''
@@ -45,7 +57,7 @@
           };
 
           # Self-hosted: just compile the committed aligner.c with cc + libc.
-          # No ds dependency, no Makefile. The source is its own demonstration.
+          # No DSA dependency, no Makefile. The source is its own demonstration.
           aligner-self = pkgs.stdenv.mkDerivation {
             pname = "aligner-self";
             version = "0.1.0";
@@ -62,6 +74,10 @@
           default = aligner;
         });
 
+      checks = forAllSystems (system: {
+        default = self.packages.${system}.aligner;
+      });
+
       apps = forAllSystems (system: {
         default = {
           type = "app";
@@ -70,7 +86,9 @@
       });
 
       devShells = forAllSystems (system:
-        let pkgs = import nixpkgs { inherit system; };
+        let
+          pkgs = import nixpkgs { inherit system; };
+          dsaPackage = dsa.packages.${system}.default;
         in {
           default = pkgs.mkShell {
             name = "aligner-dev";
@@ -83,13 +101,9 @@
               bear         # for compile_commands.json
             ];
 
-            # Drop ds's source into the shell as $DSDIR so plain `make`
-            # works without a local clone or symlink.
-            shellHook = ''
-              export DSDIR="${ds}"
-              echo "aligner dev shell"
-              echo "  DSDIR=$DSDIR  (from the ds flake input)"
-            '';
+            buildInputs = [ dsaPackage ];
+            DSA_CFLAGS = "-I${dsaPackage}/include";
+            DSA_LIBS = "-L${dsaPackage}/lib -ldsa -lm";
           };
         });
     };

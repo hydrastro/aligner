@@ -1,13 +1,10 @@
 /*
  * main.c — aligner CLI.
  *
- * Stage 1: just expose the lexer for testing.
- *
  *   aligner --lex FILE    print each token (kind, line:col, lexeme)
- *   aligner FILE          [stage 5+] full pipeline (not yet implemented)
+ *   aligner FILE          full format pipeline
  */
 
-#include "ds.h"
 #include "lexer.h"
 #include "ast.h"
 #include "parser.h"
@@ -68,11 +65,12 @@ static int cmd_lex(const char *path) {
         return 1;
     }
 
-    ds_context_t ctx;
+    ds_context_t backing, ctx;
     ds_arena_t   arena;
+    ds_context_init(&backing);
     ds_context_init(&ctx);
     /* 4 MiB arena: enough for typical input + decoded literals. */
-    if (ds_arena_create(&arena, 4u * 1024u * 1024u, &ctx) != DS_OK) {
+    if (ds_arena_create(&arena, 4u * 1024u * 1024u, &backing) != DS_OK) {
         fprintf(stderr, "aligner: arena alloc failed\n");
         free(src);
         return 1;
@@ -86,7 +84,7 @@ static int cmd_lex(const char *path) {
     if (st != DS_OK) {
         fprintf(stderr, "aligner: lex failed (%s)\n", ds_status_name(st));
         free(stream.tokens);
-        ds_arena_destroy(&arena, &ctx);
+        ds_arena_destroy(&arena, &backing);
         free(src);
         return 1;
     }
@@ -96,7 +94,7 @@ static int cmd_lex(const char *path) {
     }
 
     free(stream.tokens);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     free(src);
     return 0;
 }
@@ -109,10 +107,11 @@ static int cmd_ast(const char *path) {
         return 1;
     }
 
-    ds_context_t ctx;
+    ds_context_t backing, ctx;
     ds_arena_t   arena;
+    ds_context_init(&backing);
     ds_context_init(&ctx);
-    if (ds_arena_create(&arena, 16u * 1024u * 1024u, &ctx) != DS_OK) {
+    if (ds_arena_create(&arena, 16u * 1024u * 1024u, &backing) != DS_OK) {
         fprintf(stderr, "aligner: arena alloc failed\n");
         free(src);
         return 1;
@@ -123,20 +122,20 @@ static int cmd_ast(const char *path) {
     memset(&stream, 0, sizeof(stream));
     if (cfmt_lex(src, len, &ctx, &arena, &stream) != DS_OK) {
         fprintf(stderr, "aligner: lex failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
 
     cfmt_ast_t *root = cfmt_parse(&stream, &ctx);
     if (!root) {
         fprintf(stderr, "aligner: parse failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
     cfmt_ast_dump(root, &stream, stdout);
 
     free(stream.tokens);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     free(src);
     return 0;
 }
@@ -148,9 +147,10 @@ static int cmd_destring(const char *path) {
         fprintf(stderr, "aligner: cannot read %s\n", path);
         return 1;
     }
-    ds_context_t ctx; ds_arena_t arena;
+    ds_context_t backing, ctx; ds_arena_t arena;
+    ds_context_init(&backing);
     ds_context_init(&ctx);
-    if (ds_arena_create(&arena, 16u * 1024u * 1024u, &ctx) != DS_OK) {
+    if (ds_arena_create(&arena, 16u * 1024u * 1024u, &backing) != DS_OK) {
         fprintf(stderr, "aligner: arena alloc failed\n");
         free(src); return 1;
     }
@@ -159,25 +159,25 @@ static int cmd_destring(const char *path) {
     cfmt_tok_stream_t stream; memset(&stream, 0, sizeof(stream));
     if (cfmt_lex(src, len, &ctx, &arena, &stream) != DS_OK) {
         fprintf(stderr, "aligner: lex failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
     cfmt_ast_t *root = cfmt_parse(&stream, &ctx);
     if (!root) {
         fprintf(stderr, "aligner: parse failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
 
     cfmt_pass_result_t result;
     if (cfmt_pass_result_init(&result, &stream, &ctx) != DS_OK) {
         fprintf(stderr, "aligner: pass init failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
     if (cfmt_pass_destring(root, &stream, &result) != DS_OK) {
         fprintf(stderr, "aligner: destring pass failed\n");
-        free(stream.tokens); ds_arena_destroy(&arena, &ctx); free(src);
+        free(stream.tokens); ds_arena_destroy(&arena, &backing); free(src);
         return 1;
     }
 
@@ -236,7 +236,7 @@ static int cmd_destring(const char *path) {
         free(result.func_lits[i].entries);
     }
     free(result.func_lits);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     free(src);
     return 0;
 }
@@ -249,9 +249,10 @@ static int cmd_format(const char *path) {
         fprintf(stderr, "aligner: cannot read %s\n", path);
         return 1;
     }
-    ds_context_t ctx; ds_arena_t arena;
+    ds_context_t backing, ctx; ds_arena_t arena;
+    ds_context_init(&backing);
     ds_context_init(&ctx);
-    if (ds_arena_create(&arena, 64u * 1024u * 1024u, &ctx) != DS_OK) {
+    if (ds_arena_create(&arena, 64u * 1024u * 1024u, &backing) != DS_OK) {
         fprintf(stderr, "aligner: arena alloc failed\n");
         free(src); return 1;
     }
@@ -270,13 +271,13 @@ static int cmd_format(const char *path) {
         fprintf(stderr, "aligner: destring failed\n"); return 1;
     }
 
-    ds_str_t *emitted = str_create();
+    ds_str_t *emitted = ds_str_create(&backing);
     if (!emitted) { fprintf(stderr, "aligner: emit-buffer alloc failed\n"); return 1; }
     if (cfmt_emit(root, &stream, &result, emitted) != DS_OK) {
         fprintf(stderr, "aligner: emit failed\n"); return 1;
     }
 
-    ds_str_t *aligned = str_create();
+    ds_str_t *aligned = ds_str_create(&backing);
     if (!aligned) { fprintf(stderr, "aligner: align-buffer alloc failed\n"); return 1; }
     if (cfmt_align(FUNC_str_data(emitted), FUNC_str_len(emitted), aligned) != DS_OK) {
         fprintf(stderr, "aligner: align failed\n"); return 1;
@@ -284,8 +285,8 @@ static int cmd_format(const char *path) {
 
     fwrite(FUNC_str_data(aligned), 1, FUNC_str_len(aligned), stdout);
 
-    str_destroy(emitted);
-    str_destroy(aligned);
+    ds_str_destroy(emitted);
+    ds_str_destroy(aligned);
     free(stream.tokens);
     free(result.actions);
     free(result.file_lits.entries);
@@ -293,7 +294,7 @@ static int cmd_format(const char *path) {
         free(result.func_lits[i].entries);
     }
     free(result.func_lits);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     free(src);
     return 0;
 }
@@ -313,9 +314,10 @@ static void usage(FILE *out) {
 static int cmd_emit_only(const char *path) {
     char *src = NULL; size_t len = 0;
     if (read_file(path, &src, &len) != 0) return 1;
-    ds_context_t ctx; ds_arena_t arena;
+    ds_context_t backing, ctx; ds_arena_t arena;
+    ds_context_init(&backing);
     ds_context_init(&ctx);
-    ds_arena_create(&arena, 64u * 1024u * 1024u, &ctx);
+    ds_arena_create(&arena, 64u * 1024u * 1024u, &backing);
     ds_context_use_arena(&ctx, &arena);
     cfmt_tok_stream_t stream; memset(&stream, 0, sizeof(stream));
     cfmt_lex(src, len, &ctx, &arena, &stream);
@@ -323,16 +325,16 @@ static int cmd_emit_only(const char *path) {
     cfmt_pass_result_t result;
     cfmt_pass_result_init(&result, &stream, &ctx);
     cfmt_pass_destring(root, &stream, &result);
-    ds_str_t *out = str_create();
+    ds_str_t *out = ds_str_create(&backing);
     cfmt_emit(root, &stream, &result, out);
     fwrite(FUNC_str_data(out), 1, FUNC_str_len(out), stdout);
-    str_destroy(out);
+    ds_str_destroy(out);
     free(stream.tokens);
     free(result.actions);
     free(result.file_lits.entries);
     for (size_t i = 0; i < result.func_lits_count; i++) free(result.func_lits[i].entries);
     free(result.func_lits);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     free(src);
     return 0;
 }

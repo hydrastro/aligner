@@ -15,7 +15,7 @@ mkdir -p "$(dirname "$OUT")"
 # Collect every #include <...> from src/ and shim, dedupe.
 SYS_INCLUDES="$(
     {
-        grep -h '^#include <' "$ROOT"/src/*.c "$ROOT"/src/*.h
+        grep -h '^#include <' "$ROOT"/src/*.c "$ROOT"/src/*.h | grep -v '^#include <dsa/'
         # Shim uses these:
         echo '#include <stdarg.h>'
         echo '#include <stddef.h>'
@@ -37,10 +37,8 @@ SYS_INCLUDES="$(
  * The full project source tree (lexer + parser + AST + passes + emit +
  * align, plus the data-structures library it depends on) lives separately
  * and is what's actually tested. This file is its concatenation, with the
- * project's own headers inlined and the ds library replaced by a minimal
- * shim covering exactly the 27 symbols the aligner uses.
- *
- * Last regenerated: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+ * project's own headers inlined and the DSA library replaced by a minimal
+ * shim covering the API subset the aligner uses.
  */
 
 HDR
@@ -48,7 +46,7 @@ HDR
     echo "$SYS_INCLUDES"
     echo
 
-    # Shim — provides ds_ / DS_ / str_ / FUNC_str_ surface.
+    # Shim — provides ds_ / DS_ / FUNC_str_ surface.
     cat "$ROOT/tools/shim.c"
     echo
 

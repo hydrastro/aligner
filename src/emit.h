@@ -17,7 +17,7 @@
 #define CFMT_EMIT_H
 
 #include "ast.h"
-#include "ds.h"
+#include <dsa/structures/str.h>
 #include "lexer.h"
 #include "pass.h"
 

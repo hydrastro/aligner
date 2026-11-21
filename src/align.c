@@ -54,15 +54,15 @@ static int emit_pair(const char *wb, size_t wlen,
                      ds_str_t *out) {
     long pad;
     int rc = 0;
-    if (wlen + slen == 0) return str_pushc(out, '\n');
-    if (wlen > 0) rc |= str_append(out, wb, wlen);
+    if (wlen + slen == 0) return ds_str_pushc(out, '\n');
+    if (wlen > 0) rc |= ds_str_append(out, wb, wlen);
     pad = (long)LINE_WIDTH - (long)wlen - (long)slen;
     if (pad > 0) {
         long k;
-        for (k = 0; k < pad; k++) rc |= str_pushc(out, ' ');
+        for (k = 0; k < pad; k++) rc |= ds_str_pushc(out, ' ');
     }
-    if (slen > 0) rc |= str_append(out, sb, slen);
-    rc |= str_pushc(out, '\n');
+    if (slen > 0) rc |= ds_str_append(out, sb, slen);
+    rc |= ds_str_pushc(out, '\n');
     return rc;
 }
 
@@ -71,7 +71,7 @@ static int emit_pair(const char *wb, size_t wlen,
    once per `\`-terminated segment of a PP directive's lexeme. */
 static int align_pp_line(const char *line, size_t len, ds_str_t *out) {
     size_t start, split, left_end, right_end;
-    if (is_blank(line, len)) return str_pushc(out, '\n');
+    if (is_blank(line, len)) return ds_str_pushc(out, '\n');
 
     start = 0;
     while (start < len && aln_is_hspace((unsigned char)line[start])) start++;
@@ -176,7 +176,7 @@ static int align_pp_token(const cfmt_tok_t *t, ds_str_t *out) {
 }
 
 ds_status_t cfmt_align(const char *in, size_t in_len, ds_str_t *out) {
-    ds_context_t      ctx;
+    ds_context_t backing, ctx;
     ds_arena_t        arena;
     cfmt_tok_stream_t stream;
     char  *wbuf = NULL, *sbuf = NULL;
@@ -186,8 +186,9 @@ ds_status_t cfmt_align(const char *in, size_t in_len, ds_str_t *out) {
     size_t i;
     int rc = 0;
 
+    ds_context_init(&backing);
     ds_context_init(&ctx);
-    if (ds_arena_create(&arena, 4u * 1024u * 1024u, &ctx) != DS_OK) {
+    if (ds_arena_create(&arena, 4u * 1024u * 1024u, &backing) != DS_OK) {
         return DS_ERR_ALLOC;
     }
     ds_context_use_arena(&ctx, &arena);
@@ -196,7 +197,7 @@ ds_status_t cfmt_align(const char *in, size_t in_len, ds_str_t *out) {
     st = cfmt_lex(in, in_len, &ctx, &arena, &stream);
     if (st != DS_OK) {
         if (stream.tokens) free(stream.tokens);
-        ds_arena_destroy(&arena, &ctx);
+        ds_arena_destroy(&arena, &backing);
         return st;
     }
 
@@ -273,6 +274,6 @@ ds_status_t cfmt_align(const char *in, size_t in_len, ds_str_t *out) {
     free(wbuf);
     free(sbuf);
     if (stream.tokens) free(stream.tokens);
-    ds_arena_destroy(&arena, &ctx);
+    ds_arena_destroy(&arena, &backing);
     return (rc == 0) ? DS_OK : DS_ERR_ALLOC;
 }

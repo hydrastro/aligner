@@ -17,7 +17,7 @@
 #ifndef CFMT_LEXER_H
 #define CFMT_LEXER_H
 
-#include "ds.h"
+#include <dsa/core/allocators.h>
 
 #include <stddef.h>
 
