@@ -4,8 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     dsa = {
-      # Switch to github:hydrastro/dsa after the upstream repository is renamed.
-      url = "github:hydrastro/ds";
+      url = "github:hydrastro/dsa";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
